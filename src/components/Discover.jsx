@@ -1,79 +1,97 @@
-import React, { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getAnimals } from "../data/fetcher";
 import AnimalCard from "./ui/AnimalCard";
-import Animations from "../utility/animations";
-import { Link } from "react-router-dom";
-import Loading from "../utility/loading";
+import Page from "../static/Page";
+import { LoadingLine } from "../utility/loading";
+import { s } from "../utility/styles";
 
+// Infinite paging: a sentinel below the grid loads the next page of 10 when it
+// comes within 600px of the viewport. Works inside the shell's scroll container.
 export default function Discover() {
-    const [data, setData] = useState({
-        animals: [],
-        lastDoc: null, // Track last document for pagination
-        loading: false,
-    });
+    const [animals, setAnimals] = useState([]);
+    const [status, setStatus] = useState("idle"); // idle | loading | done
+    const lastDocRef = useRef(null);
+    const loadingRef = useRef(false);
+    const doneRef = useRef(false);
+    const sentinelRef = useRef(null);
 
-    const fetchAnimals = useCallback(async () => {
-        if (data.loading) return; // Prevent multiple calls
+    const loadMore = useCallback(async () => {
+        if (loadingRef.current || doneRef.current) return;
+        loadingRef.current = true;
+        setStatus("loading");
 
-        setData((prev) => ({ ...prev, loading: true }));
+        const { animals: page, lastDoc } = await getAnimals(lastDocRef.current);
 
-        const { animals, lastDoc } = await getAnimals(data.lastDoc);
+        lastDocRef.current = lastDoc;
+        if (!lastDoc || page.length === 0) doneRef.current = true;
+        setAnimals((prev) => {
+            const seen = new Set(prev.map((a) => a.id));
+            return [...prev, ...page.filter((a) => !seen.has(a.id))];
+        });
+        loadingRef.current = false;
+        setStatus(doneRef.current ? "done" : "idle");
+    }, []);
 
-        setData((prev) => ({
-            animals: [...prev.animals, ...animals],
-            lastDoc, // Update last document
-            loading: false,
-        }));
-    }, [data.lastDoc]);
-
+    // Re-observe after every page, so a tall screen keeps loading until it is full.
     useEffect(() => {
-        fetchAnimals();
-    }, []); // Initial load
+        const node = sentinelRef.current;
+        if (!node || status !== "idle") return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0].isIntersecting) loadMore();
+            },
+            { rootMargin: "0px 0px 600px 0px" }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [status, loadMore, animals.length]);
 
-    // Infinite scroll trigger
-    useEffect(() => {
-        const handleScroll = () => {
-            if (
-                window.innerHeight + window.scrollY >=
-                    document.body.offsetHeight - 100 &&
-                !data.loading
-            ) {
-                fetchAnimals();
-            }
-        };
-        window.addEventListener("scroll", handleScroll);
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, [data.loading, fetchAnimals]);
+    const retry = () => {
+        doneRef.current = false;
+        lastDocRef.current = null;
+        setStatus("idle");
+    };
+
+    const failed = status === "done" && animals.length === 0;
 
     return (
-        <div className="bg-black text-white">
-            <Animations>
-                <div className="flex align-middle justify-center flex-col text-center gap-5 min-h-screen px-10 py-5">
-                    <h1 className="text-4xl font-extrabold uppercase bg-gradient-to-r from-red-600 via-green-600 to-amber-700 text-transparent bg-clip-text drop-shadow-lg animate-pulse">
-                        Discover a New World of Creatures & Animals
-                    </h1>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-                        {data.animals.map((animal) => (
-                            <Link to={`/animal/${animal.id}`} key={animal.id}>
-                                <AnimalCard
-                                    image={animal.imageUrl}
-                                    title={animal.Animal}
-                                    lifeSpan={animal["Lifespan (years)"]}
-                                    diet={animal.Diet}
-                                    id={animal.id}
-                                />
-                            </Link>
-                        ))}
-                    </div>
-                </div>
-            </Animations>
-
-            {data.loading && (
-                <div className="flex justify-center align-middle p-10">
-                    <Loading />
-                </div>
+        <Page
+            wide
+            title="Discover"
+            meta={
+                animals.length > 0
+                    ? `${animals.length} animals shown. More load as you scroll.`
+                    : "Every animal in Beast Base, a page at a time."
+            }
+        >
+            {animals.length > 0 && (
+                <ul className="grid grid-cols-2 gap-stack-md md:gap-stack-lg md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+                    {animals.map((animal) => (
+                        <li key={animal.id}>
+                            <AnimalCard animal={animal} />
+                        </li>
+                    ))}
+                </ul>
             )}
-        </div>
+
+            <div ref={sentinelRef} className="mt-stack-xl">
+                {status === "loading" && <LoadingLine>Loading animals…</LoadingLine>}
+                {status === "done" && !failed && (
+                    <p role="status" className="text-body text-text-muted">
+                        All {animals.length} animals shown.
+                    </p>
+                )}
+                {failed && (
+                    <div role="status" className="flex flex-col items-start gap-stack-md">
+                        <p className="text-body text-error-text">
+                            Couldn't load animals. Check your connection and try again.
+                        </p>
+                        <button type="button" onClick={retry} className={s.ghostButton}>
+                            Try again
+                        </button>
+                    </div>
+                )}
+            </div>
+        </Page>
     );
 }

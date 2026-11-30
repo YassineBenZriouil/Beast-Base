@@ -1,96 +1,64 @@
-import React from "react";
-import Animations from "../utility/animations";
 import { Link } from "react-router-dom";
+import Page from "../static/Page";
+import { s } from "../utility/styles";
+
+const PROFILE = [
+    ["Size", "Height, weight and lifespan"],
+    ["Speed", "Top and average speed"],
+    ["Family life", "Gestation period, offspring per birth and social structure"],
+    ["Ecology", "Habitat, diet, colour and predators"],
+    ["Range", "Countries where the animal is found"],
+    ["Status", "Conservation status"],
+];
 
 export default function About() {
     return (
-        <div className="bg-black text-white min-h-screen">
-            <Animations>
-                <div className="container mx-auto p-8 space-y-8">
-                    <h1 className="text-4xl font-bold mb-6">
-                        About{" "}
-                        <strong className="text-red-700">BEAST BASE</strong>
-                    </h1>
+        <Page title="About" meta="What Beast Base is and how to use it.">
+            <div className="flex flex-col gap-stack-lg">
+                <section aria-labelledby="about-what" className={s.card}>
+                    <h2 id="about-what" className={s.label}>
+                        What it is
+                    </h2>
+                    <p className={s.body}>
+                        Beast Base is an encyclopaedia of animals. Each animal has one
+                        page with the same facts in the same order, so two animals are
+                        easy to compare.
+                    </p>
+                </section>
 
-                    <div className="space-y-6">
-                        <p className="text-xl">
-                            Beast Base is your ultimate animal showcase - where
-                            every creature gets its moment in the spotlight with
-                            stunning visuals and key stats.
-                        </p>
-
-                        <h2 className="text-2xl font-bold mt-8">What We Do</h2>
-                        <p className="text-lg">
-                            We transform animals into interactive cards packed
-                            with essential details. No databases, no complexity
-                            - just pure animal fascination.
-                        </p>
-
-                        <h2 className="text-2xl font-bold mt-8">
-                            Animal Spotlight
-                        </h2>
-                        <p className="text-lg">Each animal profile reveals:</p>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-                            <div className="bg-gray-900 p-6 rounded-lg">
-                                <h3 className="text-xl font-bold text-amber-500 mb-2">
-                                    Physical Traits
-                                </h3>
-                                <p>
-                                    Weight, height, lifespan, and other
-                                    biological specifics
-                                </p>
+                <section aria-labelledby="about-profile" className={s.card}>
+                    <h2 id="about-profile" className={s.label}>
+                        Every profile includes
+                    </h2>
+                    <dl className="flex flex-col gap-stack-lg">
+                        {PROFILE.map(([label, value]) => (
+                            <div key={label} className={s.row}>
+                                <dt className={s.rowLabel}>{label}</dt>
+                                <dd className={s.rowValue}>{value}</dd>
                             </div>
+                        ))}
+                    </dl>
+                </section>
 
-                            <div className="bg-gray-900 p-6 rounded-lg">
-                                <h3 className="text-xl font-bold text-red-700 mb-2">
-                                    Performance
-                                </h3>
-                                <p>
-                                    Speed metrics, offspring count, and survival
-                                    traits
-                                </p>
-                            </div>
-
-                            <div className="bg-gray-900 p-6 rounded-lg">
-                                <h3 className="text-xl font-bold text-green-500 mb-2">
-                                    Ecology
-                                </h3>
-                                <p>
-                                    Habitat, diet, conservation status, and
-                                    social structure
-                                </p>
-                            </div>
-
-                            <div className="bg-gray-900 p-6 rounded-lg">
-                                <h3 className="text-xl font-bold text-blue-500 mb-2">
-                                    Geography
-                                </h3>
-                                <p>Countries where the animal can be found</p>
-                            </div>
-                        </div>
-
-                        <h2 className="text-2xl font-bold mt-8">
-                            Simple Exploration
-                        </h2>
-                        <p className="text-lg">
-                            Browse our animal collection or use the search to
-                            find specific creatures. Each card is a gateway to
-                            fascinating facts presented in an easy-to-digest
-                            format.
-                        </p>
-
-                        <div className="flex flex-col sm:flex-row gap-4 mt-8">
-                            {" "}
-                            <Link to="/discover">
-                                <button className="text-black font-bold capitalize px-4 py-2 bg-red-600  rounded-md  transition-all duration-300 shadow-md hover:scale-105  cursor-pointer">
-                                    Browse Animals
-                                </button>
-                            </Link>
-                        </div>
+                <section aria-labelledby="about-use" className={s.card}>
+                    <h2 id="about-use" className={s.label}>
+                        Finding animals
+                    </h2>
+                    <p className={`${s.body} mb-stack-lg`}>
+                        Discover lists every animal and loads more as you scroll.
+                        Search finds an animal by name. Photos are hosted on Wikimedia
+                        Commons and Pexels.
+                    </p>
+                    <div className="flex flex-wrap gap-stack-sm max-xs:flex-col">
+                        <Link to="/discover" className={s.button}>
+                            Browse animals
+                        </Link>
+                        <Link to="/search" className={s.ghostButton}>
+                            Search by name
+                        </Link>
                     </div>
-                </div>
-            </Animations>
-        </div>
+                </section>
+            </div>
+        </Page>
     );
 }

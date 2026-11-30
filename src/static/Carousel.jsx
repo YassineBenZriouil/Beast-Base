@@ -1,134 +1,121 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Eagle from "../assets/animals/Eagle.jpg";
 import Whale from "../assets/animals/Whale.jpg";
 import Lion from "../assets/animals/Lion.jpg";
-import An4 from "../assets/animals/An4.jpg";
-import An5 from "../assets/animals/An5.jpg";
+import Tiger from "../assets/animals/Tiger.jpg";
+import Deer from "../assets/animals/Deer.jpg";
+import { s } from "../utility/styles";
 
-const Carousel = () => {
-    const [activeSlide, setActiveSlide] = useState(0);
-    const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+const SLIDES = [
+    { image: Eagle, name: "Bald eagle", alt: "A bald eagle perched in a shadowed rock crevice", position: "50% 45%" },
+    { image: Whale, name: "Whale", alt: "A whale swimming just below the surface, seen from above", position: "50% 40%" },
+    { image: Lion, name: "Lion", alt: "A male lion lying on red earth at dusk", position: "50% 55%" },
+    { image: Tiger, name: "Tiger", alt: "A tiger walking towards the camera along a dirt track", position: "50% 35%" },
+    { image: Deer, name: "White-tailed deer", alt: "A white-tailed stag standing in a field at sunset", position: "50% 45%" },
+];
 
-    const slides = [
-        {
-            image: Eagle,
-        },
-        {
-            image: Whale,
-        },
-        {
-            image: Lion,
-        },
-        { image: An4 },
-        { image: An5 },
-    ];
+const INTERVAL_MS = 5000;
 
-    // Auto-sliding effect
+const prefersReducedMotion = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export default function Carousel() {
+    const [active, setActive] = useState(0);
+    // Auto-advance is off under reduced motion; the user can still start it.
+    const [playing, setPlaying] = useState(() => !prefersReducedMotion());
+    // Hover and keyboard focus pause the slideshow while they last.
+    const [held, setHeld] = useState(false);
+
     useEffect(() => {
-        let interval;
+        if (!playing || held) return;
+        const id = setInterval(
+            () => setActive((i) => (i + 1) % SLIDES.length),
+            INTERVAL_MS
+        );
+        return () => clearInterval(id);
+    }, [playing, held]);
 
-        if (isAutoPlaying) {
-            interval = setInterval(() => {
-                setActiveSlide((prev) =>
-                    prev === slides.length - 1 ? 0 : prev + 1
-                );
-            }, 2000); // Change slide every 2 seconds
-        }
-
-        // Clean up interval on component unmount or when auto-play is disabled
-        return () => {
-            clearInterval(interval);
-        };
-    }, [isAutoPlaying, slides.length]);
-
-    const nextSlide = () => {
-        setActiveSlide((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
-        // Pause auto-sliding when manually navigating
-        setIsAutoPlaying(false);
+    const go = (delta) => {
+        setActive((i) => (i + delta + SLIDES.length) % SLIDES.length);
+        setPlaying(false);
     };
 
-    const prevSlide = () => {
-        setActiveSlide((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
-        // Pause auto-sliding when manually navigating
-        setIsAutoPlaying(false);
-    };
-
-    // Resume auto-play on mouse leave
-    const handleMouseLeave = () => {
-        setIsAutoPlaying(true);
-    };
-
-    // Pause auto-play on mouse enter
-    const handleMouseEnter = () => {
-        setIsAutoPlaying(false);
-    };
+    const slide = SLIDES[active];
+    const PlayIcon = playing ? Pause : Play;
 
     return (
-        <div
-            className="relative h-full w-full flex items-center justify-center bg-black text-white border-1 border-white"
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+        <section
+            aria-roledescription="carousel"
+            aria-label="Featured animals"
+            onMouseEnter={() => setHeld(true)}
+            onMouseLeave={() => setHeld(false)}
+            onFocus={() => setHeld(true)}
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false);
+            }}
+            className="overflow-hidden bg-surface-card border border-border-subtle rounded-card-mobile md:rounded-card"
         >
-            <div className="relative w-full h-full overflow-hidden">
-                {slides.map((slide, index) => (
-                    <div
-                        key={index}
-                        className={`absolute inset-0 transition-opacity duration-500 flex flex-col justify-end ${
-                            index === activeSlide
-                                ? "opacity-100"
-                                : "opacity-0 pointer-events-none"
-                        }`}
-                    >
-                        <img
-                            src={slide.image}
-                            alt={`Slide ${index + 1}`}
-                            className="absolute inset-0 w-full h-full object-cover"
-                        />
-                    </div>
-                ))}
-            </div>
-
-            {/* Controls */}
-            <button
-                onClick={prevSlide}
-                className="absolute left-4 z-20 p-2 rounded-full bg-black bg-opacity-50 text-white font-bold transition-all cursor-pointer"
-            >
-                ←
-            </button>
-            <button
-                onClick={nextSlide}
-                className="absolute right-4 z-20 p-2 rounded-full bg-black bg-opacity-50 text-white hover:bg-opacity-70 transition-all"
-            >
-                →
-            </button>
-
-            {/* Indicators */}
-            <div className="absolute bottom-4 left-0 right-0 z-20 flex justify-center space-x-2">
-                {slides.map((_, index) => (
-                    <button
-                        key={index}
-                        onClick={() => {
-                            setActiveSlide(index);
-                            setIsAutoPlaying(false);
-                        }}
-                        className={`w-2 h-2 rounded-full transition-all ${
-                            index === activeSlide
-                                ? "bg-white w-4"
-                                : "bg-gray-500"
+            <div className="relative aspect-[4/3] bg-bg-recessed">
+                {SLIDES.map((sl, i) => (
+                    <img
+                        key={sl.name}
+                        src={sl.image}
+                        alt={sl.alt}
+                        aria-hidden={i === active ? undefined : "true"}
+                        loading={i === 0 ? "eager" : "lazy"}
+                        decoding="async"
+                        style={{ objectPosition: sl.position }}
+                        className={`absolute inset-0 size-full object-cover transition-opacity duration-(--ybz-motion-duration-layout) ease-standard ${
+                            i === active ? "opacity-100" : "opacity-0"
                         }`}
                     />
                 ))}
             </div>
 
-            {/* Auto-play toggle button */}
-            <button
-                onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-                className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black bg-opacity-50 text-white hover:bg-opacity-70 transition-all text-xs"
-            >
-                {isAutoPlaying ? "❚❚" : "▶"}
-            </button>
-        </div>
+            <div className="flex items-center justify-between gap-stack-md px-stack-md py-stack-sm md:px-stack-lg">
+                <p
+                    aria-live={playing && !held ? "off" : "polite"}
+                    aria-atomic="true"
+                    className="min-w-0 truncate text-body text-text-muted"
+                >
+                    <span className="font-medium text-text-primary">{slide.name}</span>
+                    <span className="tabular-nums">
+                        {" · "}
+                        {active + 1} of {SLIDES.length}
+                    </span>
+                </p>
+                <div className="flex shrink-0 items-center gap-stack-xs">
+                    <button
+                        type="button"
+                        onClick={() => go(-1)}
+                        aria-label="Previous animal"
+                        title="Previous animal"
+                        className={s.iconButton}
+                    >
+                        <ChevronLeft aria-hidden="true" strokeWidth={1.75} className={s.icon} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setPlaying((p) => !p)}
+                        aria-label={playing ? "Pause slideshow" : "Play slideshow"}
+                        title={playing ? "Pause slideshow" : "Play slideshow"}
+                        className={s.iconButton}
+                    >
+                        <PlayIcon aria-hidden="true" strokeWidth={1.75} className={s.icon} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => go(1)}
+                        aria-label="Next animal"
+                        title="Next animal"
+                        className={s.iconButton}
+                    >
+                        <ChevronRight aria-hidden="true" strokeWidth={1.75} className={s.icon} />
+                    </button>
+                </div>
+            </div>
+        </section>
     );
-};
-
-export default Carousel;
+}

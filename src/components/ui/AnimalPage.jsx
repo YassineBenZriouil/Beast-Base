@@ -1,216 +1,135 @@
-import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import Loading from "../../utility/loading";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { getAnimalById } from "../../data/fetcher";
-import Animations from "../../utility/animations";
+import AnimalImage from "./AnimalImage";
+import Page from "../../static/Page";
+import { LoadingLine } from "../../utility/loading";
+import { imageOf, text, withUnit } from "../../utility/format";
+import { s } from "../../utility/styles";
+
+const PROFILE = [
+    ["Family", (a) => text(a.Family)],
+    ["Habitat", (a) => text(a.Habitat)],
+    ["Colour", (a) => text(a.Color)],
+    ["Diet", (a) => text(a.Diet)],
+    ["Social structure", (a) => text(a["Social Structure"])],
+    ["Predators", (a) => text(a.Predators)],
+    ["Countries found", (a) => text(a["Countries Found"])],
+    ["Conservation status", (a) => text(a["Conservation Status"])],
+];
+
+const MEASUREMENTS = [
+    ["Height", (a) => withUnit(a["Height (cm)"], "cm")],
+    ["Weight", (a) => withUnit(a["Weight (kg)"], "kg")],
+    ["Top speed", (a) => withUnit(a["Top Speed (km/h)"], "km/h")],
+    ["Average speed", (a) => withUnit(a["Average Speed (km/h)"], "km/h")],
+    ["Lifespan", (a) => withUnit(a["Lifespan (years)"], "years")],
+    ["Gestation period", (a) => withUnit(a["Gestation Period (days)"], "days")],
+    ["Offspring per birth", (a) => text(a["Offspring per Birth"])],
+];
+
+function Facts({ id, title, rows, animal }) {
+    return (
+        <section aria-labelledby={id} className={s.card}>
+            <h2 id={id} className={s.label}>
+                {title}
+            </h2>
+            <dl className="flex flex-col gap-stack-lg">
+                {rows.map(([label, get]) => {
+                    const value = get(animal);
+                    return (
+                        <div key={label} className={s.row}>
+                            <dt className={s.rowLabel}>{label}</dt>
+                            <dd className={value ? s.rowValue : `${s.rowValue} text-text-muted`}>
+                                {value ?? "n/a"}
+                            </dd>
+                        </div>
+                    );
+                })}
+            </dl>
+        </section>
+    );
+}
 
 export default function AnimalPage() {
     const { id } = useParams();
-    const [animalData, setAnimalData] = useState(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState(null);
-
-    const maxValues = {
-        Weight: 400,
-        Gestation_Period_days: 500,
-        Lifespan: 120,
-        Average_Speed: 90,
-        Offspring: 30,
-        Top_Speed: 120,
-        Height: 420,
-    };
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [state, setState] = useState({ id: null, animal: null });
 
     useEffect(() => {
-        const fetchAnimalData = async () => {
-            if (!id) return;
-
-            try {
-                setIsLoading(true);
-                const data = await getAnimalById(id);
-                setAnimalData(data);
-            } catch (err) {
-                setError("Failed to load animal data. Please try again later.");
-                console.error("Error fetching animal data:", err);
-            } finally {
-                setIsLoading(false);
-            }
+        let current = true;
+        getAnimalById(id).then((animal) => {
+            if (current) setState({ id, animal });
+        });
+        return () => {
+            current = false;
         };
-
-        fetchAnimalData();
     }, [id]);
 
-    if (isLoading)
+    // Back returns to wherever the user came from; a direct visit goes to Discover.
+    const back = () =>
+        location.key !== "default" ? navigate(-1) : navigate("/discover");
+
+    const backButton = (
+        <button type="button" onClick={back} className={s.ghostButton}>
+            <ArrowLeft aria-hidden="true" strokeWidth={1.75} className={s.icon} />
+            Back
+        </button>
+    );
+
+    if (state.id !== id) {
         return (
-            <div className="bg-black text-white h-screen flex justify-center align-middle p-10">
-                <Loading />
-            </div>
+            <Page wide docTitle="Loading" actions={backButton}>
+                <LoadingLine>Loading animal…</LoadingLine>
+            </Page>
         );
-    if (error)
+    }
+
+    const animal = state.animal;
+    if (!animal) {
         return (
-            <div className="bg-black text-white p-8 text-center text-xl">
-                {error}
-            </div>
+            <Page
+                title="Animal not found"
+                meta="Couldn't find an animal at this address. Check the link, or browse the collection."
+                actions={backButton}
+            >
+                <Link to="/discover" className={s.button}>
+                    Browse animals
+                </Link>
+            </Page>
         );
-    if (!animalData)
-        return (
-            <div className="bg-black text-white p-8 text-center text-xl h-screen">
-                Animal not found!
-            </div>
-        );
+    }
 
-    // Calculate percentages for stat bars
-    const calculatePercentage = (value, maxValue) => {
-        return Math.min(Math.round((value / maxValue) * 100), 100);
-    };
-
-    // Get color based on percentage
-    const getBarColor = (percentage) => {
-        if (percentage < 25) return "bg-red-600";
-        if (percentage < 50) return "bg-yellow-600";
-        if (percentage < 75) return "bg-blue-600";
-        return "bg-green-600";
-    };
-
-    // Stats for visualization
-    const animalStats = [
-        {
-            label: "Weight",
-            value: animalData["Weight (kg)"] || 0,
-            maxValue: maxValues.Weight,
-            unit: "kg",
-        },
-        {
-            label: "Lifespan",
-            value: animalData["Lifespan (years)"] || 0,
-            maxValue: maxValues.Lifespan,
-            unit: "years",
-        },
-        {
-            label: "Gestation Period",
-            value: animalData["Gestation Period (days)"] || 0,
-            maxValue: maxValues.Gestation_Period_days,
-            unit: "days",
-        },
-        {
-            label: "Offspring",
-            value: animalData["Offspring per Birth"] || 0,
-            maxValue: maxValues.Offspring,
-            unit: "",
-        },
-        {
-            label: "Average Speed",
-            value: animalData["Average Speed (km/h)"] || 0,
-            maxValue: maxValues.Average_Speed,
-            unit: "km/h",
-        },
-        {
-            label: "Top Speed",
-            value: animalData["Top Speed (km/h)"] || 0,
-            maxValue: maxValues.Top_Speed,
-            unit: "km/h",
-        },
-        {
-            label: "Height",
-            value: animalData["Height (cm)"] || 0,
-            maxValue: maxValues.Height,
-            unit: "cm",
-        },
-    ];
-
-    // Other animal details (non-numeric)
-    const animalDetails = [
-        { label: "Diet", value: animalData.Diet },
-        { label: "Habitat", value: animalData.Habitat },
-        {
-            label: "Conservation Status",
-            value: animalData["Conservation Status"],
-        },
-        { label: "Predators", value: animalData.Predators },
-        { label: "Countries Found", value: animalData["Countries Found"] },
-        { label: "Social Structure", value: animalData["Social Structure"] },
-    ];
+    const name = text(animal.Animal) ?? "Unnamed animal";
+    const status = text(animal["Conservation Status"]);
+    const family = text(animal.Family);
 
     return (
-        <div className="bg-black text-white min-h-screen py-8 px-4">
-            <Animations>
-                <div className="max-w-6xl mx-auto">
-                    <h1 className="text-4xl font-bold mb-8 text-center">
-                        {animalData.Animal}
-                    </h1>
-
-                    <div className="flex flex-col lg:flex-row gap-12">
-                        {/* Image Section - Updated for landscape images */}
-                        <div className="lg:w-1/2 w-full">
-                            <div className="rounded-lg overflow-hidden shadow-xl">
-                                <img
-                                    src={animalData.imageUrl}
-                                    alt={animalData.Animal}
-                                    className="w-full object-contain h-64 lg:h-80 rounded-4xl"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Stat Bars Section */}
-                        <div className="lg:w-1/2 w-full">
-                            <div className="bg-gray-900 rounded-lg p-6 shadow-xl mb-8">
-                                <h2 className="text-2xl font-semibold mb-6 border-b border-gray-700 pb-2">
-                                    Animal Stats
-                                </h2>
-                                <div className="space-y-4">
-                                    {animalStats.map((stat, index) => {
-                                        const percentage = calculatePercentage(
-                                            stat.value,
-                                            stat.maxValue
-                                        );
-                                        const barColor =
-                                            getBarColor(percentage);
-
-                                        return (
-                                            <div key={index} className="mb-4">
-                                                <div className="flex justify-between mb-1">
-                                                    <span className="text-gray-300 font-medium">
-                                                        {stat.label}
-                                                    </span>
-                                                    <span className="text-gray-400">
-                                                        {stat.value} {stat.unit}
-                                                    </span>
-                                                </div>
-                                                <div className="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
-                                                    <div
-                                                        className={`h-full ${barColor} rounded-full transition-all duration-500`}
-                                                        style={{
-                                                            width: `${percentage}%`,
-                                                        }}
-                                                    ></div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* Other Animal Details */}
-                            <div className="bg-gray-900 rounded-lg p-6 shadow-xl">
-                                <h2 className="text-2xl font-semibold mb-6 border-b border-gray-700 pb-2">
-                                    Animal Facts
-                                </h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {animalDetails.map((detail, index) => (
-                                        <div key={index} className="mb-4">
-                                            <p className="text-gray-400 text-sm font-medium">
-                                                {detail.label}
-                                            </p>
-                                            <p className="text-lg">
-                                                {detail.value}
-                                            </p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </Animations>
-        </div>
+        <Page
+            wide
+            title={name}
+            actions={backButton}
+            meta={
+                (family || status) && (
+                    <span className="flex flex-wrap items-center gap-stack-sm">
+                        {family && <span>{family}</span>}
+                        {status && <span className={s.chip}>{status}</span>}
+                    </span>
+                )
+            }
+        >
+            <AnimalImage
+                src={imageOf(animal)}
+                alt={name}
+                loading="eager"
+                className="aspect-[4/3] md:aspect-auto md:h-[440px] border border-border-subtle rounded-card-mobile md:rounded-card"
+            />
+            <div className="mt-stack-lg grid items-start gap-stack-lg grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))]">
+                <Facts id="animal-profile" title="Profile" rows={PROFILE} animal={animal} />
+                <Facts id="animal-measurements" title="Measurements" rows={MEASUREMENTS} animal={animal} />
+            </div>
+        </Page>
     );
 }

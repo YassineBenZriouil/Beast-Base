@@ -1,112 +1,137 @@
-import React, { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { Search as SearchIcon } from "lucide-react";
 import { searchAnimals } from "../data/fetcher";
-import { useNavigate } from "react-router-dom";
 import AnimalResCard from "./ui/AnimalResCard";
+import Page from "../static/Page";
+import { Spinner } from "../utility/loading";
+import { s } from "../utility/styles";
 
+// Page-level search. The query lives in the URL (?q=tiger), so results survive
+// Back from a detail page and can be linked to.
 export default function Search() {
-    const [query, setQuery] = useState("");
-    const [results, setResults] = useState([]);
-    const [isSearching, setIsSearching] = useState(false);
-    const navigate = useNavigate();
+    const [params, setParams] = useSearchParams();
+    const q = (params.get("q") ?? "").trim();
 
-    const handleSearch = async (e) => {
-        e.preventDefault();
-        if (!query) {
-            console.log("No query entered");
+    const [draft, setDraft] = useState(q);
+    const [results, setResults] = useState(null); // null until a search has run
+    const [busy, setBusy] = useState(false);
+    const [invalid, setInvalid] = useState(false);
+    const inputRef = useRef(null);
+    const ids = useId();
+
+    // Run the search whenever the query in the URL changes.
+    useEffect(() => {
+        if (!q) {
+            setResults(null);
             return;
         }
+        let current = true;
+        setBusy(true);
+        searchAnimals(q).then((data) => {
+            if (!current) return;
+            const sorted = [...data].sort((a, b) =>
+                String(a.Animal).localeCompare(String(b.Animal))
+            );
+            setResults(sorted);
+            setBusy(false);
+        });
+        return () => {
+            current = false;
+        };
+    }, [q]);
 
-        setIsSearching(true);
-        console.log("Searching for:", query);
-        const data = await searchAnimals(query);
-        console.log("Search Results:", data);
-        setResults(data);
-        setIsSearching(false);
-    };
-
-    const handleSelectAnimal = (id) => {
-        console.log("Navigating to:", id);
-        navigate(`/animal/${id}`);
+    const submit = (e) => {
+        e.preventDefault();
+        const value = draft.trim();
+        if (!value) {
+            // Replay the shake on every failed submit.
+            const el = inputRef.current;
+            setInvalid(false);
+            if (el) void el.offsetWidth;
+            requestAnimationFrame(() => setInvalid(true));
+            el?.focus();
+            return;
+        }
+        setInvalid(false);
+        setParams({ q: value });
     };
 
     return (
-        <div className="bg-black text-white min-h-screen flex flex-col items-center py-12 px-4">
-            {/* Hero Section */}
-            <div className="w-full max-w-2xl text-center mb-8">
-                <h1 className="text-4xl font-extrabold uppercase bg-gradient-to-r from-red-600 via-green-600 to-amber-700 text-transparent bg-clip-text drop-shadow-lg animate-pulse">
-                    Explore the Animal Kingdom
-                </h1>
-                <p className="text-gray-300 mb-6 capitalize">
-                    <i className="fa-solid fa-paw mr-2"></i>
-                    Discover fascinating creatures from across the world
-                </p>
-            </div>
-
-            {/* Search Form */}
-            <form onSubmit={handleSearch} className="w-full max-w-lg">
-                <div className="relative">
+        <Page title="Search" meta="Find an animal by name.">
+            <form onSubmit={submit} role="search" noValidate className={s.card}>
+                <label htmlFor={`${ids}-q`} className={`block ${s.label}`}>
+                    Animal name
+                </label>
+                <div className="flex gap-2.5 max-xs:flex-col">
                     <input
+                        ref={inputRef}
+                        id={`${ids}-q`}
                         type="search"
-                        className="w-full px-5 py-3 text-gray-200 bg-gray-800 border-2 border-gray-700 rounded-lg focus:border-blue-500 focus:ring-0 transition-all duration-300 shadow-lg placeholder-gray-500"
-                        placeholder="Search for an animal..."
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        inputMode="search"
+                        enterKeyHint="search"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="off"
+                        spellCheck="false"
+                        placeholder="Search animals…"
+                        value={draft}
+                        onChange={(e) => {
+                            setDraft(e.target.value);
+                            if (invalid && e.target.value.trim()) setInvalid(false);
+                        }}
+                        aria-invalid={invalid || undefined}
+                        aria-describedby={invalid ? `${ids}-err` : undefined}
+                        className={`${s.input} ${invalid ? "ybz-input-invalid" : ""}`}
                     />
-
                     <button
                         type="submit"
-                        className="absolute right-2 top-1/2 transform -translate-y-1/2  text-white font-bold capitalize px-4 py-2 bg-red-600  rounded-md  transition-all duration-300 shadow-md hover:scale-105  cursor-pointer"
-                        disabled={isSearching}
+                        disabled={busy}
+                        aria-busy={busy || undefined}
+                        className={s.button}
                     >
-                        {isSearching ? (
-                            <span className="flex items-center">
-                                <i className="fa-solid fa-spinner fa-spin mr-2"></i>
-                                <span className="hidden sm:inline">
-                                    Searching
-                                </span>
-                            </span>
-                        ) : (
-                            <span className="flex items-center">
-                                <i className="fa-solid fa-magnifying-glass"></i>
-                                <span className="hidden sm:inline ml-2">
-                                    Search
-                                </span>
-                            </span>
-                        )}
+                        <span className="inline-flex size-icon-button items-center justify-center">
+                            {busy ? (
+                                <Spinner />
+                            ) : (
+                                <SearchIcon aria-hidden="true" strokeWidth={1.75} className={s.icon} />
+                            )}
+                        </span>
+                        Search
                     </button>
                 </div>
+                {invalid && (
+                    <p id={`${ids}-err`} className="mt-stack-sm text-body text-error-text">
+                        Enter an animal name, such as tiger.
+                    </p>
+                )}
             </form>
 
-            {/* Display Search Results */}
-            {results.length > 0 ? (
-                <div className="w-full max-w-4xl mt-8">
-                    <h2 className="text-xl font-bold mb-4 text-gray-200 border-b border-gray-700 pb-2">
-                        <i className="fa-solid fa-list-ul mr-2"></i>
-                        Search Results
-                    </h2>
-                    <div className="grid grid-cols-1 gap-3">
-                        {results.map((animal) => (
-                            <AnimalResCard
-                                key={animal.id}
-                                animal={animal}
-                                onClick={() => handleSelectAnimal(animal.id)}
-                            />
-                        ))}
-                    </div>
-                </div>
-            ) : query && !isSearching ? (
-                <div className="mt-8 text-center">
-                    <div className="bg-gray-800 rounded-lg p-6 max-w-md">
-                        <i className="fa-solid fa-binoculars text-4xl text-gray-500 mb-3"></i>
-                        <h3 className="text-xl font-bold text-gray-300">
-                            No animals found
-                        </h3>
-                        <p className="text-gray-400 mt-2">
-                            Try searching with a different term
+            <div aria-live="polite" className="mt-stack-xl">
+                {results && !busy && results.length > 0 && (
+                    <section aria-labelledby={`${ids}-res`}>
+                        <h2 id={`${ids}-res`} className="mb-stack-md text-body text-text-muted">
+                            {results.length} {results.length === 1 ? "result" : "results"} for “{q}”
+                        </h2>
+                        <ul className="overflow-hidden bg-surface-card border border-border-subtle rounded-card-mobile md:rounded-card divide-y divide-border-subtle">
+                            {results.map((animal) => (
+                                <li key={animal.id}>
+                                    <AnimalResCard animal={animal} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {results && !busy && results.length === 0 && (
+                    <div>
+                        <p className="text-title text-text-primary">No animals found</p>
+                        <p className="mt-stack-xs max-w-[460px] text-body text-text-muted">
+                            Nothing matches “{q}”. Try another name, such as lion or eagle.
                         </p>
                     </div>
-                </div>
-            ) : null}
-        </div>
+                )}
+            </div>
+        </Page>
     );
 }

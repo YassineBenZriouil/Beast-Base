@@ -1,36 +1,25 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import Brand from "../static/Brand";
+import { s } from "../utility/styles";
 
-const currentDate = new Date().getFullYear();
+const year = new Date().getFullYear();
 
 export default function Footer() {
     return (
-        <footer className="bg-black text-white py-2 px-8 border-t-2 border-white shadow-md">
-            <div className="flex flex-col md:flex-row justify-between items-center text-center md:text-left">
-                {/* Brand Logo */}
-                <Link
-                    to="/"
-                    className="flex items-center text-lg font-semibold transition duration-200 cursor-pointer"
-                >
-                    <Brand />{" "}
-                </Link>
-
-                <p className="text-sm mt-2 md:mt-0">
-                    © {currentDate} Beast Base. All rights reserved.
-                </p>
-
-                {/* Creator Credit */}
-                <p className="text-sm mt-2 md:mt-0">
-                    Made by{" "}
-                    <a
-                        href="https://ybz.vercel.app/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-semibold transition duration-200 text-blue-500 underline hover:text-blue-400"
-                    >
-                        Yassine Ben Zriouil
-                    </a>
+        <footer className="px-panel-x-mobile md:px-panel-x pb-panel-bottom-mobile md:pb-12">
+            <div className={s.columnWide}>
+                <p className="flex flex-wrap gap-x-2 text-caption text-text-muted">
+                    <span>© {year} Beast Base</span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                        Made by{" "}
+                        <a
+                            href="https://ybz.vercel.app/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={s.link}
+                        >
+                            Yassine Ben Zriouil
+                        </a>
+                    </span>
                 </p>
             </div>
         </footer>

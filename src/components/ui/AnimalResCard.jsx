@@ -1,102 +1,34 @@
-import React, { useMemo } from "react";
-import { LazyLoadImage } from "react-lazy-load-image-component";
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import AnimalImage from "./AnimalImage";
+import { imageOf, text } from "../../utility/format";
 
-const dietThemes = {
-    carnivore: {
-        bg: "bg-red-600",
-        icon: "fa-paw",
-        label: "Carnivore",
-    },
-    scavenger: {
-        bg: "bg-red-600",
-        icon: "fa-paw",
-        label: "Carnivore",
-    },
-    piscivore: {
-        bg: "bg-red-600",
-        icon: "fa-paw",
-        label: "Carnivore",
-    },
-    herbivore: {
-        bg: "bg-green-600",
-        icon: "fa-leaf",
-        label: "Herbivore",
-    },
-    nectarivore: {
-        bg: "bg-green-600",
-        icon: "fa-leaf",
-        label: "Herbivore",
-    },
-    insectivore: {
-        bg: "bg-amber-500",
-        icon: "fa-bug",
-        label: "Insectivore",
-    },
-    omnivore: {
-        bg: "bg-amber-500",
-        icon: "fa-utensils",
-        label: "Omnivore",
-    },
-    "filter feeder": {
-        bg: "bg-amber-500",
-        icon: "fa-utensils",
-        label: "Omnivore",
-    },
-    "nectar, insects": {
-        bg: "bg-amber-500",
-        icon: "fa-utensils",
-        label: "Omnivore",
-    },
-    unknown: {
-        bg: "bg-gray-500",
-        icon: "fa-question",
-        label: "Unknown",
-    },
-};
-
-export default function AnimalResCard({ animal, onClick }) {
-    const {
-        Animal,
-        ImgUrl,
-        Diet,
-        LifeSpan,
-        "Countries Found": countriesFound,
-    } = animal;
-
-    const theme = useMemo(() => {
-        const key = Diet?.trim().toLowerCase();
-        return dietThemes[key] || dietThemes.unknown;
-    }, [Diet]);
+// One search result row: thumbnail, name, family and range. The whole row is a link.
+export default function AnimalResCard({ animal }) {
+    const name = text(animal.Animal) ?? "Unnamed animal";
+    const meta = [text(animal.Family), text(animal["Countries Found"])]
+        .filter(Boolean)
+        .join(" · ");
 
     return (
-        <div
-            className={`${theme.bg} rounded-xl overflow-hidden shadow-lg hover:scale-105 transition-all duration-300 cursor-pointer group text-black font-bold`}
-            onClick={onClick}
+        <Link
+            to={`/animal/${animal.id}`}
+            className={`group flex items-center gap-stack-md px-stack-md py-stack-md md:px-stack-lg min-h-touch-target transition-colors duration-(--ybz-motion-duration-hover) hover:bg-state-hover active:bg-state-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring`}
         >
-            <div className="flex items-center p-3">
-                <div className="w-16 h-16 flex-shrink-0">
-                    <div className="w-full h-full rounded-lg overflow-hidden">
-                        <LazyLoadImage
-                            src={ImgUrl || "/api/placeholder/64/64"}
-                            alt={Animal}
-                            className="w-full h-full object-cover transition-transform duration-500 "
-                            effect="opacity"
-                        />
-                    </div>
-                </div>
-                <div className="ml-4 flex-grow">
-                    <h3 className="text-lg font-bold   transition-colors duration-300">
-                        {Animal}
-                    </h3>
-                    <p className="text-sm mt-1">
-                        <i className="fa-solid fa-map-marker-alt mr-2 "></i>
-                        {countriesFound || "Various locations"}
+            <AnimalImage src={imageOf(animal)} className="size-12 shrink-0 rounded-tab" compact />
+            <div className="min-w-0 flex-1">
+                <p className="text-title text-text-primary truncate">{name}</p>
+                {meta && (
+                    <p className="mt-stack-xs text-caption text-text-muted truncate group-hover:text-text-secondary">
+                        {meta}
                     </p>
-                </div>
-                <div className="ml-auto">
-                    <i className="fa-solid fa-chevron-right   transition-colors duration-300"></i>
-                </div>
+                )}
             </div>
-        </div>
+            <ChevronRight
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className="size-icon-button shrink-0 text-icon-inactive group-hover:text-text-muted"
+            />
+        </Link>
     );
 }
