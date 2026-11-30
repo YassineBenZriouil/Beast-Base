@@ -15,7 +15,13 @@ export default function AnimalResCard({ animal }) {
             to={`/animal/${animal.id}`}
             className={`group flex items-center gap-stack-md px-stack-md py-stack-md md:px-stack-lg min-h-touch-target transition-colors duration-(--ybz-motion-duration-hover) hover:bg-state-hover active:bg-state-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring`}
         >
-            <AnimalImage src={imageOf(animal)} className="size-12 shrink-0 rounded-tab" compact />
+            <AnimalImage
+                src={imageOf(animal)}
+                sizes="48px"
+                maxWidth={330}
+                className="size-12 shrink-0 rounded-tab"
+                compact
+            />
             <div className="min-w-0 flex-1">
                 <p className="text-title text-text-primary truncate">{name}</p>
                 {meta && (

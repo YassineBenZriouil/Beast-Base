@@ -1,21 +1,36 @@
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
+import { imageSrc, imageSrcSet } from "../../utility/image";
 
 // A fixed frame with object-cover, so photos of any aspect ratio and host line up.
-// The recessed ground shows while the photo loads; a broken or missing photo
-// becomes a quiet text fallback in the same frame.
+// Photos are requested at the size they are shown at (utility/image.js): `sizes`
+// says how wide the frame renders, `maxWidth` caps the largest candidate.
+// The recessed ground shows while the photo loads, then the photo fades in.
+// If the resized photo fails, the original URL is tried once; if that fails too,
+// the frame shows a quiet text fallback.
 export default function AnimalImage({
     src,
     alt = "",
     className = "",
-    loading = "lazy",
+    sizes = "100vw",
+    maxWidth = 1920,
+    priority = false,
     position = "50% 40%",
     compact = false,
 }) {
     return (
         <div className={`relative overflow-hidden bg-bg-recessed ${className}`}>
             {src ? (
-                <Photo key={src} src={src} alt={alt} loading={loading} position={position} compact={compact} />
+                <Photo
+                    key={src}
+                    src={src}
+                    alt={alt}
+                    sizes={sizes}
+                    maxWidth={maxWidth}
+                    priority={priority}
+                    position={position}
+                    compact={compact}
+                />
             ) : (
                 <Fallback alt={alt} compact={compact} />
             )}
@@ -23,19 +38,45 @@ export default function AnimalImage({
     );
 }
 
-function Photo({ src, alt, loading, position, compact }) {
-    const [failed, setFailed] = useState(false);
-    if (failed) return <Fallback alt={alt} compact={compact} />;
+function Photo({ src, alt, sizes, maxWidth, priority, position, compact }) {
+    // optimized -> original -> failed
+    const [stage, setStage] = useState("optimized");
+    const [loaded, setLoaded] = useState(false);
+
+    if (stage === "failed") return <Fallback alt={alt} compact={compact} />;
+
+    const optimized = stage === "optimized";
+    const url = optimized ? imageSrc(src, Math.min(maxWidth, 960)) : src;
+    const srcSet = optimized ? imageSrcSet(src, maxWidth) : undefined;
+
+    const onError = () => {
+        setLoaded(false);
+        setStage(optimized && url !== src ? "original" : "failed");
+    };
 
     return (
         <img
-            src={src}
+            // A new element per stage, so the browser drops the failed srcset.
+            key={stage}
+            ref={(img) => {
+                // Cached photos can finish before React attaches onLoad.
+                if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+            }}
+            src={url}
+            srcSet={srcSet}
+            sizes={srcSet ? sizes : undefined}
             alt={alt}
-            loading={loading}
+            width={4}
+            height={3}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             decoding="async"
-            onError={() => setFailed(true)}
+            onLoad={() => setLoaded(true)}
+            onError={onError}
             style={{ objectPosition: position }}
-            className="absolute inset-0 size-full object-cover"
+            className={`absolute inset-0 size-full object-cover transition-opacity duration-(--ybz-motion-duration-layout) ease-enter ${
+                loaded ? "opacity-100" : "opacity-0"
+            }`}
         />
     );
 }

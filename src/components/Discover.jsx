@@ -66,9 +66,9 @@ export default function Discover() {
         >
             {animals.length > 0 && (
                 <ul className="grid grid-cols-2 gap-stack-md md:gap-stack-lg md:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
-                    {animals.map((animal) => (
+                    {animals.map((animal, i) => (
                         <li key={animal.id}>
-                            <AnimalCard animal={animal} />
+                            <AnimalCard animal={animal} priority={i < 4} />
                         </li>
                     ))}
                 </ul>

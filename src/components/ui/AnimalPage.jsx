@@ -123,7 +123,8 @@ export default function AnimalPage() {
             <AnimalImage
                 src={imageOf(animal)}
                 alt={name}
-                loading="eager"
+                priority
+                sizes="(min-width: 1440px) 1160px, (min-width: 768px) calc(100vw - 280px), calc(100vw - 40px)"
                 className="aspect-[4/3] md:aspect-auto md:h-[440px] border border-border-subtle rounded-card-mobile md:rounded-card"
             />
             <div className="mt-stack-lg grid items-start gap-stack-lg grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))]">
