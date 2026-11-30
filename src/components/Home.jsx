@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { Suspense, lazy, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Logo from "../static/Logo";
@@ -19,6 +19,15 @@ import {
 } from "../utility/catalogue";
 import { useAnimalCount, useCatalogue } from "../utility/useCatalogue";
 import { s } from "../utility/styles";
+
+// The dome of plates (React Bits' DomeGallery) and its gesture library load in
+// their own chunk, after the first paint.
+const DomeHero = lazy(() => import("./reactbits/DomeHero"));
+
+// The dome's box: tall on desktop, shorter on phones. The placeholder holds the
+// same size so nothing shifts when the gallery arrives.
+const DOME_BOX = "relative isolate h-[56dvh] min-h-[360px] md:h-[70dvh] md:min-h-[520px]";
+const DomePlaceholder = () => <div aria-hidden="true" className={`${DOME_BOX} bg-bg-recessed`} />;
 
 // Home is the catalogue's cover: the title with the real count, one specimen
 // chosen by the date, and the catalogue indexed by status and by diet.
@@ -193,7 +202,7 @@ export default function Home() {
 
     return (
         <Page wide docTitle="">
-            <header className={s.pageHeader}>
+            <header className={`relative z-10 ${s.pageHeader}`}>
                 <Logo size={40} className="text-text-primary" />
                 <h1 className={`mt-stack-xl ${s.headline}`}>
                     A field guide to{" "}
@@ -220,6 +229,17 @@ export default function Home() {
                     </Link>
                 </div>
             </header>
+
+            {/* Pulled up under the header: the dome's top edge is a fade to the page colour. */}
+            <div className={`${DOME_BOX} -mt-stack-2xl md:-mt-12 mb-stack-xl md:mb-stack-2xl`}>
+                {catalogue.animals ? (
+                    <Suspense fallback={<DomePlaceholder />}>
+                        <DomeHero animals={catalogue.animals} />
+                    </Suspense>
+                ) : (
+                    <DomePlaceholder />
+                )}
+            </div>
 
             {catalogue.status === "loading" && <LoadingLine>Loading the catalogue…</LoadingLine>}
             {catalogue.status === "error" && (
