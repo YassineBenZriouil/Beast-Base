@@ -34,6 +34,9 @@ export const s = {
 
     input: "w-full min-w-0 bg-bg-recessed border border-border-input rounded-control text-text-primary text-input px-[0.85rem] py-[0.65rem] outline-none transition-colors duration-(--ybz-motion-duration-focus) focus:border-focus-ring placeholder:text-text-placeholder",
 
+    // Room on the right of an input for an inset icon button (clear).
+    inputWithAction: "pr-12 md:pr-10",
+
     chip: "inline-flex items-center border border-border-input rounded-chip px-2 py-0.5 text-caption font-medium text-text-muted",
 
     link: `text-text-primary underline underline-offset-2 decoration-border-input hover:decoration-text-primary rounded-chip transition-colors duration-(--ybz-motion-duration-hover) ${focusRing}`,

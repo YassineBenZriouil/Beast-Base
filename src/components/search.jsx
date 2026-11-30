@@ -1,69 +1,98 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search as SearchIcon } from "lucide-react";
-import { searchAnimals } from "../data/fetcher";
+import { X } from "lucide-react";
+import { isAnimalsLoaded, loadAnimals, searchAnimals } from "../data/fetcher";
 import AnimalResCard from "./ui/AnimalResCard";
 import Page from "../static/Page";
-import { Spinner } from "../utility/loading";
+import { LoadingLine } from "../utility/loading";
+import useDebounce from "../utility/useDebounce";
 import { s } from "../utility/styles";
 
-// Page-level search. The query lives in the URL (?q=tiger), so results survive
-// Back from a detail page and can be linked to.
+// Page-level search that updates as you type. The settled query lives in the URL
+// (?q=tiger, written with replace so typing does not fill the history), so results
+// survive Back from a detail page and can be linked to.
 export default function Search() {
     const [params, setParams] = useSearchParams();
     const q = (params.get("q") ?? "").trim();
 
     const [draft, setDraft] = useState(q);
-    const [results, setResults] = useState(null); // null until a search has run
-    const [busy, setBusy] = useState(false);
-    const [invalid, setInvalid] = useState(false);
+    const term = useDebounce(draft.trim(), 250);
+    // The collection loads once per session; later visits start "ready".
+    const [status, setStatus] = useState(() => (isAnimalsLoaded() ? "ready" : "loading"));
+    const [settled, setSettled] = useState(null); // { term, items } of the last finished search
     const inputRef = useRef(null);
+    const listRef = useRef(null);
+    const writtenQ = useRef(q); // last ?q= this page wrote itself
+    const lastTerm = useRef(term);
     const ids = useId();
 
-    // Run the search whenever the query in the URL changes.
+    // Load (or reuse) the collection as soon as the page mounts.
     useEffect(() => {
-        if (!q) {
-            setResults(null);
-            return;
-        }
+        if (status !== "loading") return;
         let current = true;
-        setBusy(true);
-        searchAnimals(q).then((data) => {
-            if (!current) return;
-            const sorted = [...data].sort((a, b) =>
-                String(a.Animal).localeCompare(String(b.Animal))
-            );
-            setResults(sorted);
-            setBusy(false);
+        loadAnimals().then(
+            () => current && setStatus("ready"),
+            () => current && setStatus("error")
+        );
+        return () => {
+            current = false;
+        };
+    }, [status]);
+
+    // Back/Forward or a link changed ?q= under us: show that query in the field.
+    useEffect(() => {
+        if (q === writtenQ.current) return;
+        writtenQ.current = q;
+        setDraft(q);
+    }, [q]);
+
+    // Keep ?q= in step with the settled query without adding history entries.
+    // Only a newly settled term writes; a Back/Forward change to ?q= does not.
+    useEffect(() => {
+        if (term === lastTerm.current) return;
+        lastTerm.current = term;
+        if (term === q) return;
+        writtenQ.current = term;
+        setParams(term ? { q: term } : {}, { replace: true });
+    }, [term, q, setParams]);
+
+    // Run the search. The cleanup flag drops any response that arrives after a
+    // newer query has started, so older results never overwrite newer ones.
+    useEffect(() => {
+        if (!term || status !== "ready") return;
+        let current = true;
+        searchAnimals(term).then((items) => {
+            if (current) setSettled({ term, items });
         });
         return () => {
             current = false;
         };
-    }, [q]);
+    }, [term, status]);
 
+    // An empty field shows the empty state at once; otherwise keep the last
+    // results on screen until the next query settles (no flicker per keystroke).
+    const hasQuery = draft.trim() !== "" && term !== "";
+    const results = hasQuery && status === "ready" ? settled : null;
+    const count = results?.items.length ?? 0;
+
+    const clear = () => {
+        setDraft("");
+        inputRef.current?.focus();
+    };
+
+    // Enter moves to the first result, if there is one.
     const submit = (e) => {
         e.preventDefault();
-        const value = draft.trim();
-        if (!value) {
-            // Replay the shake on every failed submit.
-            const el = inputRef.current;
-            setInvalid(false);
-            if (el) void el.offsetWidth;
-            requestAnimationFrame(() => setInvalid(true));
-            el?.focus();
-            return;
-        }
-        setInvalid(false);
-        setParams({ q: value });
+        listRef.current?.querySelector("a")?.focus();
     };
 
     return (
-        <Page title="Search" meta="Find an animal by name.">
+        <Page title="Search" meta="Find an animal by name, family or habitat.">
             <form onSubmit={submit} role="search" noValidate className={s.card}>
                 <label htmlFor={`${ids}-q`} className={`block ${s.label}`}>
-                    Animal name
+                    Animal, family or habitat
                 </label>
-                <div className="flex gap-2.5 max-xs:flex-col">
+                <div className="relative">
                     <input
                         ref={inputRef}
                         id={`${ids}-q`}
@@ -74,60 +103,81 @@ export default function Search() {
                         autoCorrect="off"
                         autoCapitalize="off"
                         spellCheck="false"
+                        // The page exists to search; put the cursor in the field.
+                        autoFocus
                         placeholder="Search animals…"
                         value={draft}
-                        onChange={(e) => {
-                            setDraft(e.target.value);
-                            if (invalid && e.target.value.trim()) setInvalid(false);
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Escape" && draft) {
+                                e.preventDefault();
+                                clear();
+                            }
                         }}
-                        aria-invalid={invalid || undefined}
-                        aria-describedby={invalid ? `${ids}-err` : undefined}
-                        className={`${s.input} ${invalid ? "ybz-input-invalid" : ""}`}
+                        aria-controls={`${ids}-results`}
+                        className={`${s.input} ${s.inputWithAction}`}
                     />
-                    <button
-                        type="submit"
-                        disabled={busy}
-                        aria-busy={busy || undefined}
-                        className={s.button}
-                    >
-                        <span className="inline-flex size-icon-button items-center justify-center">
-                            {busy ? (
-                                <Spinner />
-                            ) : (
-                                <SearchIcon aria-hidden="true" strokeWidth={1.75} className={s.icon} />
-                            )}
-                        </span>
-                        Search
-                    </button>
+                    {draft && (
+                        <button
+                            type="button"
+                            onClick={clear}
+                            aria-label="Clear search"
+                            className={`absolute inset-y-0 right-1 my-auto ${s.iconButton}`}
+                        >
+                            <X aria-hidden="true" strokeWidth={1.75} className={s.icon} />
+                        </button>
+                    )}
                 </div>
-                {invalid && (
-                    <p id={`${ids}-err`} className="mt-stack-sm text-body text-error-text">
-                        Enter an animal name, such as tiger.
-                    </p>
-                )}
             </form>
 
-            <div aria-live="polite" className="mt-stack-xl">
-                {results && !busy && results.length > 0 && (
-                    <section aria-labelledby={`${ids}-res`}>
-                        <h2 id={`${ids}-res`} className="mb-stack-md text-body text-text-muted">
-                            {results.length} {results.length === 1 ? "result" : "results"} for “{q}”
-                        </h2>
-                        <ul className="overflow-hidden bg-surface-card border border-border-subtle rounded-card-mobile md:rounded-card divide-y divide-border-subtle">
-                            {results.map((animal) => (
-                                <li key={animal.id}>
-                                    <AnimalResCard animal={animal} />
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
+            <div id={`${ids}-results`} className="mt-stack-xl">
+                {/* Always mounted so screen readers hear each new count. */}
+                <p
+                    role="status"
+                    aria-live="polite"
+                    className={results && count > 0 ? "mb-stack-md text-body text-text-muted" : "sr-only"}
+                >
+                    {results && count > 0 && `${count} ${count === 1 ? "animal" : "animals"}`}
+                    {results && count === 0 && "No animals found"}
+                </p>
+
+                {hasQuery && status === "loading" && <LoadingLine>Loading animals…</LoadingLine>}
+
+                {status === "error" && (
+                    <div>
+                        <p className="text-title text-text-primary">Couldn’t load animals</p>
+                        <p className="mt-stack-xs max-w-[460px] text-body text-text-muted">
+                            Check your connection, then try again.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setStatus("loading")}
+                            className={`mt-stack-md ${s.ghostButton}`}
+                        >
+                            Try again
+                        </button>
+                    </div>
                 )}
 
-                {results && !busy && results.length === 0 && (
-                    <div>
+                {results && count > 0 && (
+                    <ul
+                        ref={listRef}
+                        aria-label={`Results for ${results.term}`}
+                        className="overflow-hidden bg-surface-card border border-border-subtle rounded-card-mobile md:rounded-card divide-y divide-border-subtle"
+                    >
+                        {results.items.map((animal) => (
+                            <li key={animal.id}>
+                                <AnimalResCard animal={animal} />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {results && count === 0 && (
+                    <div aria-hidden="true">
                         <p className="text-title text-text-primary">No animals found</p>
                         <p className="mt-stack-xs max-w-[460px] text-body text-text-muted">
-                            Nothing matches “{q}”. Try another name, such as lion or eagle.
+                            Nothing matches “{results.term}”. Try another name, such as lion or eagle.
                         </p>
                     </div>
                 )}

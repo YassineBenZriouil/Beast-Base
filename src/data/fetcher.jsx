@@ -61,25 +61,70 @@ export const getAnimalById = async (ID) => {
     }
 };
 
+// ---------------------------------------------------------------------------
+// Search. The whole collection (a few hundred small docs) is loaded once per
+// session and cached in a module-level promise; every search after that is a
+// local filter. A failed load clears the cache so the next call retries.
+
+let animalsPromise = null;
+let animalsLoaded = false;
+
+// Lower-case and strip accents, so "galapagos" matches "Galápagos".
+const fold = (value) => {
+    if (value === null || value === undefined) return "";
+    const str = Array.isArray(value) ? value.join(" ") : String(value);
+    return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+};
+
+// Loads and indexes every animal once. Rejects if the load fails.
+export const loadAnimals = () => {
+    if (!animalsPromise) {
+        animalsPromise = getDocs(collection(db, "animals"))
+            .then((snapshot) => {
+                const index = snapshot.docs.map((d) => {
+                    const animal = { ...d.data(), id: d.id };
+                    return {
+                        animal,
+                        name: fold(animal.Animal),
+                        other: [fold(animal.Family), fold(animal.Habitat)],
+                    };
+                });
+                animalsLoaded = true;
+                return index;
+            })
+            .catch((error) => {
+                animalsPromise = null;
+                throw error;
+            });
+    }
+    return animalsPromise;
+};
+
+// True once the collection is in memory, so callers can skip a loading state.
+export const isAnimalsLoaded = () => animalsLoaded;
+
+// Matches Animal, then Family and Habitat, case- and accent-insensitive.
+// Order: name starts with the query, name contains it, another field contains it;
+// alphabetical within each group. Resolves to [] on an empty query or a failed load.
 export const searchAnimals = async (queryText) => {
+    const needle = fold(queryText).trim();
+    if (!needle) return [];
+
     try {
-        const animalsRef = collection(db, "animals");
-        const lowercaseQuery = queryText.toLowerCase();
-
-        // Get all animals (not ideal for large collections)
-        const snapshot = await getDocs(animalsRef);
-
-        // Filter client-side
-        const result = snapshot.docs
-            .filter((doc) =>
-                doc.data().Animal.toLowerCase().includes(lowercaseQuery)
-            )
-            .map((doc) => ({
-                ...doc.data(),
-                id: doc.id,
-            }));
-
-        return result;
+        const index = await loadAnimals();
+        const ranked = [];
+        for (const entry of index) {
+            let rank;
+            if (entry.name.startsWith(needle)) rank = 0;
+            else if (entry.name.includes(needle)) rank = 1;
+            else if (entry.other.some((field) => field.includes(needle))) rank = 2;
+            else continue;
+            ranked.push({ rank, entry });
+        }
+        ranked.sort(
+            (a, b) => a.rank - b.rank || a.entry.name.localeCompare(b.entry.name)
+        );
+        return ranked.map(({ entry }) => entry.animal);
     } catch (error) {
         console.error("Error fetching animals:", error);
         return [];
