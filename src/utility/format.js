@@ -27,3 +27,18 @@ export function withUnit(value, unit) {
 }
 
 export const imageOf = (animal) => animal?.imageUrl || animal?.ImgUrl || null;
+
+// A measurement split into number and unit, so the unit can be set in a
+// quieter tone: { value: "1,000", unit: "kg" }. Values that already carry
+// words ("Varies") come back without a unit. Null when nothing is recorded.
+export function measure(value, unit = "") {
+    if (isEmpty(value)) return null;
+    if (typeof value === "number") {
+        return {
+            value: value.toLocaleString("en-GB", { maximumFractionDigits: 2 }),
+            unit,
+        };
+    }
+    const t = text(value);
+    return /[a-z]/i.test(t) ? { value: t, unit: "" } : { value: t, unit };
+}

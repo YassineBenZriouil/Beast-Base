@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { NAV_ITEMS } from "./nav";
 import { ThemeToggleRow } from "./ThemeToggle";
+import Logo from "./Logo";
 import { s } from "../utility/styles";
 
 export default function Sidebar() {
@@ -10,9 +11,10 @@ export default function Sidebar() {
         <aside className="hidden md:flex w-sidebar shrink-0 flex-col bg-surface-chrome border-r border-border-default py-8 px-3">
             <Link
                 to="/"
-                className={`self-start mx-3 mb-6 text-app-title uppercase text-text-ghost rounded-chip transition-colors duration-(--ybz-motion-duration-hover) hover:text-text-primary focus-visible:text-text-primary ${s.focusRing}`}
+                aria-label="Beast Base, home"
+                className={`self-start mx-3 mb-6 text-text-secondary rounded-chip transition-colors duration-(--ybz-motion-duration-hover) hover:text-text-primary focus-visible:text-text-primary ${s.focusRing}`}
             >
-                Beast Base
+                <Logo size={20} withWordmark />
             </Link>
 
             <nav aria-label="Main" className="flex-1 overflow-y-auto">

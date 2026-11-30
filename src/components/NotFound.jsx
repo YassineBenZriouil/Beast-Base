@@ -4,10 +4,18 @@ import { s } from "../utility/styles";
 
 export default function NotFound() {
     return (
-        <Page title="Page not found" meta="This address doesn't match any page in Beast Base.">
-            <Link to="/" className={s.ghostButton}>
-                Go to Home
-            </Link>
+        <Page
+            title="Page not found"
+            meta="No page or catalogue entry matches this address. Check the link, or start from the cover."
+        >
+            <div className="flex flex-wrap gap-stack-sm max-xs:flex-col">
+                <Link to="/" className={s.button}>
+                    Go to Home
+                </Link>
+                <Link to="/discover" className={s.ghostButton}>
+                    Browse the catalogue
+                </Link>
+            </div>
         </Page>
     );
 }

@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import AnimalImage from "./AnimalImage";
+import SpecimenNo from "./SpecimenNo";
 import { imageOf, text } from "../../utility/format";
 
-// One search result row: thumbnail, name, family and range. The whole row is a link.
+// One search result row: specimen number, thumbnail, name, family and range.
+// The whole row is a link.
 export default function AnimalResCard({ animal }) {
     const name = text(animal.Animal) ?? "Unnamed animal";
     const meta = [text(animal.Family), text(animal["Countries Found"])]
@@ -15,6 +17,7 @@ export default function AnimalResCard({ animal }) {
             to={`/animal/${animal.id}`}
             className={`group flex items-center gap-stack-md px-stack-md py-stack-md md:px-stack-lg min-h-touch-target transition-colors duration-(--ybz-motion-duration-hover) hover:bg-state-hover active:bg-state-active focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring`}
         >
+            <SpecimenNo id={animal.id} className="shrink-0 max-xs:hidden" />
             <AnimalImage
                 src={imageOf(animal)}
                 sizes="48px"

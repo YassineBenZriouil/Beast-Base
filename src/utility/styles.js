@@ -8,8 +8,9 @@ const focusRing =
 export const s = {
     focusRing,
 
-    // Content panel: 28/20/32px on phones, 48/40px on desktop.
-    panel: "pt-panel-top-mobile px-panel-x-mobile pb-panel-bottom-mobile md:pt-panel-top md:px-panel-x md:pb-12",
+    // Content panel: 28/20/48px on phones (16px extra at the bottom clears the
+    // floating theme button above the pinned footer), 48/40px on desktop.
+    panel: "pt-panel-top-mobile px-panel-x-mobile pb-[calc(var(--ybz-spacing-panel-bottom-mobile)+var(--ybz-space-4))] md:pt-panel-top md:px-panel-x md:pb-12",
     // Column widths. Multi-column pages may go to 1160px (docs/foundations/layout.md).
     column: "max-w-panel-wide",
     columnWide: "max-w-[1160px]",
@@ -42,4 +43,17 @@ export const s = {
     link: `text-text-primary underline underline-offset-2 decoration-border-input hover:decoration-text-primary rounded-chip transition-colors duration-(--ybz-motion-duration-hover) ${focusRing}`,
 
     icon: "size-icon-button shrink-0",
+
+    // Field-guide pieces. Specimen numbers ("No. 042") and codes ("LC") are
+    // catalogue data, so they use the mono stack with tabular figures.
+    specimen: "font-mono text-code tabular-nums text-text-muted",
+    // A micro-label line under a name: "Canidae · Least concern".
+    microLine: "text-label uppercase text-text-muted",
+    // Ruled data list: hairline between rows, label left, value right.
+    ruled: "flex flex-col divide-y divide-border-subtle",
+    ruledRow: "flex justify-between items-baseline gap-stack-md py-stack-md first:pt-0 last:pb-0",
+    figure: "text-value text-text-primary text-right tabular-nums break-words min-w-0",
+    unit: "text-caption text-text-muted",
+
+    select: `w-full min-w-0 bg-bg-recessed border border-border-input rounded-control text-text-primary text-input md:text-button md:font-regular md:tracking-normal px-3 py-[0.65rem] min-h-control max-md:min-h-touch-target outline-none cursor-pointer transition-colors duration-(--ybz-motion-duration-focus) focus:border-focus-ring`,
 };

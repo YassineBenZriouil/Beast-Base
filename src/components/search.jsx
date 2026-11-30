@@ -6,6 +6,7 @@ import AnimalResCard from "./ui/AnimalResCard";
 import Page from "../static/Page";
 import { LoadingLine } from "../utility/loading";
 import useDebounce from "../utility/useDebounce";
+import { useAnimalCount } from "../utility/useCatalogue";
 import { s } from "../utility/styles";
 
 // Page-level search that updates as you type. The settled query lives in the URL
@@ -25,6 +26,7 @@ export default function Search() {
     const writtenQ = useRef(q); // last ?q= this page wrote itself
     const lastTerm = useRef(term);
     const ids = useId();
+    const total = useAnimalCount();
 
     // Load (or reuse) the collection as soon as the page mounts.
     useEffect(() => {
@@ -87,7 +89,14 @@ export default function Search() {
     };
 
     return (
-        <Page title="Search" meta="Find an animal by name, family or habitat.">
+        <Page
+            title="Search"
+            meta={
+                total
+                    ? `Find any of the ${total} entries by name, family or habitat.`
+                    : "Find an entry by name, family or habitat."
+            }
+        >
             <form onSubmit={submit} role="search" noValidate className={s.card}>
                 <label htmlFor={`${ids}-q`} className={`block ${s.label}`}>
                     Animal, family or habitat
@@ -135,17 +144,19 @@ export default function Search() {
                 <p
                     role="status"
                     aria-live="polite"
-                    className={results && count > 0 ? "mb-stack-md text-body text-text-muted" : "sr-only"}
+                    className={results && count > 0 ? "mb-stack-md text-body text-text-muted tabular-nums" : "sr-only"}
                 >
-                    {results && count > 0 && `${count} ${count === 1 ? "animal" : "animals"}`}
-                    {results && count === 0 && "No animals found"}
+                    {results &&
+                        count > 0 &&
+                        `${count} ${count === 1 ? "entry" : "entries"}${total ? ` of ${total}` : ""}`}
+                    {results && count === 0 && "No entries found"}
                 </p>
 
-                {hasQuery && status === "loading" && <LoadingLine>Loading animals…</LoadingLine>}
+                {hasQuery && status === "loading" && <LoadingLine>Loading the catalogue…</LoadingLine>}
 
                 {status === "error" && (
                     <div>
-                        <p className="text-title text-text-primary">Couldn’t load animals</p>
+                        <p className="text-title text-text-primary">Couldn’t load the catalogue</p>
                         <p className="mt-stack-xs max-w-[460px] text-body text-text-muted">
                             Check your connection, then try again.
                         </p>
@@ -175,9 +186,9 @@ export default function Search() {
 
                 {results && count === 0 && (
                     <div aria-hidden="true">
-                        <p className="text-title text-text-primary">No animals found</p>
+                        <p className="text-title text-text-primary">No entries found</p>
                         <p className="mt-stack-xs max-w-[460px] text-body text-text-muted">
-                            Nothing matches “{results.term}”. Try another name, such as lion or eagle.
+                            No entry matches “{results.term}”. Try another name, such as lion or eagle, or a family such as Felidae.
                         </p>
                     </div>
                 )}

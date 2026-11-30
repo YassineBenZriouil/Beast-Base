@@ -1,6 +1,7 @@
 import {
     doc,
     collection,
+    getCountFromServer,
     getDocs,
     getDoc,
     query,
@@ -129,4 +130,27 @@ export const searchAnimals = async (queryText) => {
         console.error("Error fetching animals:", error);
         return [];
     }
+};
+
+// ---------------------------------------------------------------------------
+// Catalogue size. One count per session: the loaded collection if search or
+// Discover already has it, otherwise a server-side count (one small request),
+// falling back to loading the collection. A failed count clears the cache.
+
+let countPromise = null;
+
+export const getAnimalCount = () => {
+    if (!countPromise) {
+        countPromise = (
+            animalsLoaded
+                ? loadAnimals().then((index) => index.length)
+                : getCountFromServer(collection(db, "animals"))
+                      .then((snapshot) => snapshot.data().count)
+                      .catch(() => loadAnimals().then((index) => index.length))
+        ).catch((error) => {
+            countPromise = null;
+            throw error;
+        });
+    }
+    return countPromise;
 };
