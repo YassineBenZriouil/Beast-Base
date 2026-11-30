@@ -9,7 +9,14 @@
         <meta name="theme-color" content="#000000" />
         <meta
             name="description"
-            content="Beast Base: an encyclopaedia of animals, with habitat, diet, measurements and conservation status for each."
+            content="Beast Base: a field guide to 487 animals, with habitat, diet, measurements and conservation status for each."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Beast Base" />
+        <meta property="og:title" content="Beast Base: a field guide to 487 animals" />
+        <meta
+            property="og:description"
+            content="Habitat, diet, measurements and conservation status for 487 animals."
         />
         <!-- YBZ Design System pre-paint theme script (docs/platforms/web-css.md).
              The two hex values are --c-bg for each theme. -->
@@ -28,11 +35,15 @@
                     .setAttribute("content", t === "light" ? "#f5f5f7" : "#000000");
             })();
         </script>
-        <link rel="icon" type="image/png" href="/src/assets/fav.png" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+        <link rel="icon" href="/favicon-16.png" type="image/png" sizes="16x16" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
         <link rel="preconnect" href="https://images.pexels.com" crossorigin />
         <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin />
         <link rel="preconnect" href="https://wsrv.nl" crossorigin />
-        <title>Beast Base</title>
+        <title>Beast Base: a field guide to 487 animals</title>
     </head>
     <body>
         <div id="root"></div>
