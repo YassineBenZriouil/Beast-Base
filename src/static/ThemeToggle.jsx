@@ -38,7 +38,7 @@ export function ThemeToggleFloating() {
             onClick={toggle}
             aria-label={label}
             title={label}
-            className={`md:hidden fixed right-4 z-(--ybz-z-raised) bottom-[calc(var(--ybz-size-tab-bar)+var(--ybz-space-3)+env(safe-area-inset-bottom))] inline-flex size-9 items-center justify-center rounded-pill bg-surface-chrome border border-border-subtle text-text-muted cursor-pointer transition-colors duration-(--ybz-motion-duration-hover) hover:text-text-primary active:bg-state-hover ${s.focusRing}`}
+            className={`md:hidden fixed right-4 z-(--ybz-z-raised) bottom-[calc(var(--ybz-size-tab-bar)+var(--ybz-space-12)+env(safe-area-inset-bottom))] inline-flex size-9 items-center justify-center rounded-pill bg-surface-chrome border border-border-subtle text-text-muted cursor-pointer transition-colors duration-(--ybz-motion-duration-hover) hover:text-text-primary active:bg-state-hover ${s.focusRing}`}
         >
             <Icon aria-hidden="true" strokeWidth={1.75} className="size-icon-button" />
         </button>

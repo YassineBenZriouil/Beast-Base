@@ -38,6 +38,24 @@
     }
 }
 
+/* Theme switch (docs/patterns/theme-switching.md#the-transition), see src/utility/theme.js.
+   The fade is one compositor cross-fade of the page snapshot over motion.duration.theme,
+   instead of a colour transition on every surface. While the class flips, .theme-switching
+   turns every transition off so all colours land in the same frame. Unlayered on purpose,
+   so it beats the utilities. */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+    transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: var(--ybz-motion-duration-theme);
+    animation-timing-function: var(--ybz-motion-easing-standard);
+}
+
 /* Spinner inside a button (docs/components/progress.md): 14px ring in the
    button's text colour at 30%, solid top quarter, 0.7s linear. */
 @layer components {
