@@ -55,5 +55,5 @@ export const s = {
     figure: "text-value text-text-primary text-right tabular-nums break-words min-w-0",
     unit: "text-caption text-text-muted",
 
-    select: `w-full min-w-0 bg-bg-recessed border border-border-input rounded-control text-text-primary text-input md:text-button md:font-regular md:tracking-normal px-3 py-[0.65rem] min-h-control max-md:min-h-touch-target outline-none cursor-pointer transition-colors duration-(--ybz-motion-duration-focus) focus:border-focus-ring`,
+    select: `w-full min-w-0 bg-bg-recessed border border-border-input rounded-control text-text-primary text-input md:text-button md:font-regular md:tracking-normal appearance-none pl-3 pr-10 py-[0.65rem] min-h-control max-md:min-h-touch-target outline-none cursor-pointer transition-colors duration-(--ybz-motion-duration-focus) focus:border-focus-ring`,
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { getAnimals } from "../data/fetcher";
 import AnimalCard from "./ui/AnimalCard";
 import Page from "../static/Page";
@@ -183,22 +184,29 @@ function Filters({ animals, diet, status, onChange, onClear }) {
             <label htmlFor={id} className={`block ${s.label}`}>
                 {label}
             </label>
-            <select
-                id={id}
-                value={value}
-                disabled={!ready}
-                onChange={(e) => onChange(key, e.target.value)}
-                className={s.select}
-            >
-                <option value="">{all}</option>
-                {/* Keep a value from the URL selectable before the catalogue loads. */}
-                {!ready && value && <option value={value}>{value}</option>}
-                {options.map(([name, count]) => (
-                    <option key={name} value={name}>
-                        {name} ({count})
-                    </option>
-                ))}
-            </select>
+            <div className="relative">
+                <select
+                    id={id}
+                    value={value}
+                    disabled={!ready}
+                    onChange={(e) => onChange(key, e.target.value)}
+                    className={s.select}
+                >
+                    <option value="">{all}</option>
+                    {/* Keep a value from the URL selectable before the catalogue loads. */}
+                    {!ready && value && <option value={value}>{value}</option>}
+                    {options.map(([name, count]) => (
+                        <option key={name} value={name}>
+                            {name} ({count})
+                        </option>
+                    ))}
+                </select>
+                <ChevronDown
+                    aria-hidden="true"
+                    strokeWidth={1.75}
+                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-icon-md text-text-muted"
+                />
+            </div>
         </div>
     );
 
