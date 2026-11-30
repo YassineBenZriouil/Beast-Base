@@ -12,6 +12,7 @@
  *  - touch-action: pan-y so vertical swipes still scroll the page on phones
  *  - the dome is decorative (aria-hidden, tiles not in the tab order); the page offers links
  *  - inner <main> became a <div> (the app shell already has a <main>)
+ *  - the top and bottom fades are at most 22% of the box, so a short dome on phones stays bright
  */
 import { useEffect, useMemo, useRef, useCallback, useState } from 'react';
 import { useGesture } from '@use-gesture/react';
@@ -886,13 +887,13 @@ export default function DomeGallery({
           />
 
           <div
-            className="absolute left-0 right-0 top-0 h-[120px] z-[5] pointer-events-none rotate-180"
+            className="absolute left-0 right-0 top-0 h-[min(120px,22%)] z-[5] pointer-events-none rotate-180"
             style={{
               background: `linear-gradient(to bottom, transparent, var(--overlay-blur-color, ${overlayBlurColor}))`
             }}
           />
           <div
-            className="absolute left-0 right-0 bottom-0 h-[120px] z-[5] pointer-events-none"
+            className="absolute left-0 right-0 bottom-0 h-[min(120px,22%)] z-[5] pointer-events-none"
             style={{
               background: `linear-gradient(to bottom, transparent, var(--overlay-blur-color, ${overlayBlurColor}))`
             }}

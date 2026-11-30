@@ -56,4 +56,21 @@ export const s = {
     unit: "text-caption text-text-muted",
 
     select: `w-full min-w-0 bg-bg-recessed border border-border-input rounded-control text-text-primary text-input md:text-button md:font-regular md:tracking-normal appearance-none pl-3 pr-10 py-[0.65rem] min-h-control max-md:min-h-touch-target outline-none cursor-pointer transition-colors duration-(--ybz-motion-duration-focus) focus:border-focus-ring`,
+
+    // Home's first screen. Phones: a column that fills the space above the
+    // floating theme button (tab bar + 48px + 36px button + 12px), with the dome
+    // taking whatever height the text and specimen leave. Tablets (768-1023px):
+    // text and specimen, then a wide dome. From 1024px: text column beside the
+    // dome, which bleeds to the top and right edges of the content area; 56px stay
+    // free at the bottom for the pinned footer and a peek of the index below.
+    // The text column and the height are capped for very large screens.
+    homeHero:
+        "flex flex-col gap-stack-md h-[calc(100dvh-var(--ybz-size-tab-bar)-var(--ybz-space-12)-var(--ybz-size-touch-target-min)-var(--ybz-space-3)-var(--ybz-spacing-panel-top-mobile)-env(safe-area-inset-bottom))] min-h-[480px] md:h-auto md:min-h-0 md:gap-stack-xl lg:grid lg:grid-cols-[clamp(340px,37%,460px)_minmax(0,1fr)] lg:-mt-panel-top lg:-mr-panel-x lg:h-[calc(100dvh-var(--ybz-space-12)-var(--ybz-space-2))] lg:min-h-[600px] lg:max-h-[1000px]",
+    homeHeroText:
+        "shrink-0 md:flex md:flex-col md:gap-stack-2xl lg:min-h-0 lg:justify-center lg:py-panel-top",
+    homeDome:
+        "home-dome relative isolate flex-1 min-h-[200px] -mx-panel-x-mobile -mt-stack-xl md:flex-none md:mx-0 md:mt-0 md:max-lg:-mx-panel-x md:max-lg:h-[60dvh] lg:h-full lg:min-h-0",
+    homeMoreLink: `mt-stack-sm inline-flex items-center gap-stack-xs text-label uppercase text-text-muted rounded-chip transition-colors duration-(--ybz-motion-duration-hover) hover:text-text-primary ${focusRing}`,
+    specimenCard:
+        "overflow-hidden bg-surface-card border border-border-subtle rounded-card-mobile md:rounded-card",
 };

@@ -80,10 +80,15 @@ export default function DomeHero({ animals }) {
                 grayscale={false}
                 imageBorderRadius={desktop ? "var(--ybz-radius-control)" : "var(--ybz-radius-tab)"}
                 openedImageBorderRadius="var(--ybz-radius-card)"
-                openedImageWidth={desktop ? "420px" : "260px"}
-                openedImageHeight={desktop ? "420px" : "260px"}
-                fit={desktop ? 0.55 : 0.8}
+                // Sized to the dome's box (Home): a full-height column beside the text on
+                // desktop, a band between the text and the specimen on phones. The radius
+                // follows the box height, so the dome fills it at any viewport.
+                openedImageWidth={desktop ? "min(420px, 52dvh)" : "min(220px, 26dvh)"}
+                openedImageHeight={desktop ? "min(420px, 52dvh)" : "min(220px, 26dvh)"}
+                fitBasis="height"
+                fit={desktop ? 0.85 : 1.4}
                 minRadius={desktop ? 560 : 440}
+                maxRadius={desktop ? 860 : 560}
                 maxVerticalRotationDeg={desktop ? 6 : 3}
                 segments={34}
                 dragDampening={1}

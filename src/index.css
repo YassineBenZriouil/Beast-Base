@@ -101,3 +101,11 @@
         transform: translateX(var(--ybz-motion-shake-distance));
     }
 }
+
+/* Home's dome from 1024px, beside the text column: its left edge, where it meets the text column, fades
+   out (tiles and the enlarge scrim alike). The mask reads only alpha, so any opaque token works. */
+@media (min-width: 64rem) {
+    .home-dome {
+        mask-image: linear-gradient(to right, transparent, var(--c-bg) var(--ybz-space-12));
+    }
+}
